@@ -10,7 +10,7 @@ Aplicación web cliente para **Mi Base de Datos de Películas y Series (MiBDP)**
    ```
    y entra a `http://localhost:5500`.
 2. Por defecto inicia en **Modo Demo** (`useMock = true` en `js/api.js`), usando los datos reales de `datosMiBDP.sql` en memoria para poder probar todas las pantallas antes de tener el BackEnd listo.
-3. Cuando el BackEnd en Spring Boot esté corriendo en `http://localhost:8080` con CORS habilitado, desmarca **Modo Demo** en la pantalla de inicio (o haz clic en el botón `Modo Demo` en la barra superior).
+3. Cuando el BackEnd en Spring Boot esté corriendo en `http://localhost:8080` con CORS habilitado, desmarcar o borrar el modo demo en la pantalla de inicio.
 
 ## Estructura del proyecto
 
