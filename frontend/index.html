@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiBDP — Mi Base de Datos de Películas y Series</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- LOGIN / SELECTOR DE USUARIO -->
+<section id="login-view" class="login-wrap">
+  <div class="card login-card">
+    <div class="brand-badge">MiBDP</div>
+    <h1>Mi Base de Datos de Películas y Series</h1>
+    <p class="muted">Selecciona tu usuario o ingresa tu nombre para continuar</p>
+
+    <form id="login-form">
+      <label for="login-user-select">Usuarios disponibles</label>
+      <select id="login-user-select">
+        <option value="">Cargando usuarios...</option>
+      </select>
+
+      <label for="login-username">O escribe tu nombre de usuario</label>
+      <input id="login-username" type="text" placeholder="Ej: JuanHornito69" autocomplete="username">
+
+      <button type="submit" class="btn primary block">Entrar</button>
+    </form>
+
+    <div class="mode-box">
+      <label class="inline switch-label">
+        <input type="checkbox" id="login-mock-toggle" checked>
+        <span>Modo Demo sin Backend (datos de prueba)</span>
+      </label>
+      <p class="muted small" id="login-api-hint">Conectando a datos locales (mock). Desmarca para usar Spring Boot en <code>http://localhost:8080/api/v1</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- APLICACIÓN PRINCIPAL -->
+<section id="app-view" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge small">MiBDP</span>
+      <span>Películas y Series</span>
+    </div>
+
+    <nav>
+      <button class="tab active" data-tab="catalog">Catálogo</button>
+      <button class="tab" data-tab="history">Historial y Estadísticas</button>
+      <button class="tab" data-tab="watchlist">Pendientes</button>
+      <button class="tab" data-tab="ratings">Calificaciones</button>
+      <button class="tab" data-tab="people">Personas</button>
+      <button class="tab" data-tab="log">Consola API</button>
+    </nav>
+
+    <div class="session">
+      <button id="mode-pill" class="pill mock" title="Cambiar entre Modo Demo y Backend REST">Modo Demo</button>
+      <span id="session-label"></span>
+      <button id="logout" class="btn ghost">Cambiar usuario</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: CATÁLOGO -->
+    <div id="tab-catalog" class="tab-panel">
+      <div class="toolbar">
+        <h2>Catálogo</h2>
+        <input id="catalog-search" class="search-input" type="search" placeholder="Buscar título, género, actor o director...">
+        <select id="catalog-type" class="compact-select">
+          <option value="">Todos los tipos</option>
+          <option value="Película">Películas</option>
+          <option value="Serie">Series</option>
+        </select>
+        <select id="catalog-genre" class="compact-select">
+          <option value="">Todos los géneros</option>
+        </select>
+        <span class="spacer"></span>
+        <button id="catalog-new-btn" class="btn secondary">+ Agregar título propio</button>
+        <button id="catalog-log-btn" class="btn primary">+ Registrar sesión</button>
+      </div>
+      <div id="catalog-list" class="grid"></div>
+    </div>
+
+    <!-- TAB 2: HISTORIAL Y ESTADÍSTICAS -->
+    <div id="tab-history" class="tab-panel hidden">
+      <div class="toolbar">
+        <h2>Tiempo invertido por año (sesiones completas)</h2>
+        <span class="spacer"></span>
+        <button id="history-log-btn" class="btn primary">+ Registrar sesión</button>
+      </div>
+      <div id="stats-years" class="stats-grid"></div>
+
+      <div class="toolbar mt-24">
+        <h2>Sesiones de visualización</h2>
+        <select id="history-place-type" class="compact-select">
+          <option value="">Todos los contextos</option>
+          <option value="Cine">Cine</option>
+          <option value="Streaming">Streaming</option>
+          <option value="Presencial">Presencial</option>
+        </select>
+        <select id="history-place" class="compact-select">
+          <option value="">Todos los lugares/plataformas</option>
+        </select>
+        <select id="history-year" class="compact-select">
+          <option value="">Todos los años</option>
+        </select>
+        <select id="history-type" class="compact-select">
+          <option value="">Películas y Series</option>
+          <option value="Película">Solo Películas</option>
+          <option value="Serie">Solo Series</option>
+        </select>
+      </div>
+
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Título</th>
+              <th>Detalle</th>
+              <th>Duración</th>
+              <th>Lugar / Plataforma</th>
+              <th>Contexto</th>
+              <th>Estado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: LISTA DE PENDIENTES -->
+    <div id="tab-watchlist" class="tab-panel hidden">
+      <div class="toolbar">
+        <h2>Lista de pendientes</h2>
+        <span class="spacer"></span>
+        <select id="watchlist-add-select" class="compact-select">
+          <option value="">Seleccionar título para agregar...</option>
+        </select>
+        <button id="watchlist-add-btn" class="btn primary">Agregar a pendientes</button>
+      </div>
+      <div id="watchlist-grid" class="grid"></div>
+    </div>
+
+    <!-- TAB 4: CALIFICACIONES -->
+    <div id="tab-ratings" class="tab-panel hidden">
+      <div class="toolbar">
+        <h2>Mis calificaciones</h2>
+        <span class="spacer"></span>
+        <button id="rating-new-btn" class="btn primary">+ Nueva calificación</button>
+      </div>
+      <div id="ratings-grid" class="grid"></div>
+    </div>
+
+    <!-- TAB 5: PERSONAS Y SEGUIMIENTO -->
+    <div id="tab-people" class="tab-panel hidden">
+      <div class="toolbar">
+        <h2>Actores y Directores</h2>
+        <input id="people-search" class="search-input" type="search" placeholder="Buscar por nombre o nacionalidad...">
+        <select id="people-filter" class="compact-select">
+          <option value="all">Todas las personas</option>
+          <option value="followed">Solo personas que sigo</option>
+          <option value="both-followed">Seguidas como Actor y Director</option>
+          <option value="both-all">Con ambos roles en catálogo</option>
+        </select>
+      </div>
+      <div id="people-grid" class="grid"></div>
+    </div>
+
+    <!-- TAB 6: CONSOLA API -->
+    <div id="tab-log" class="tab-panel hidden">
+      <div class="toolbar">
+        <h2>Consola API REST</h2>
+        <span class="muted small">Base URL: <code id="api-base-label"></code></span>
+        <span class="spacer"></span>
+        <button id="log-clear" class="btn ghost">Limpiar</button>
+      </div>
+      <div id="log" class="card log"></div>
+    </div>
+  </main>
+</section>
+
+<!-- DIALOGO: DETALLE DE CONTENIDO -->
+<dialog id="detail-dialog" class="dialog-wide">
+  <div class="dialog-header">
+    <div>
+      <span id="det-badges"></span>
+      <h2 id="det-title"></h2>
+      <p id="det-subtitle" class="muted small"></p>
+    </div>
+    <button type="button" class="btn ghost small" data-close>Cerrar</button>
+  </div>
+
+  <p id="det-synopsis" class="synopsis"></p>
+
+  <div class="detail-actions" id="det-actions"></div>
+
+  <div class="detail-columns">
+    <div class="detail-box">
+      <h3>Dirección y Reparto</h3>
+      <div id="det-cast"></div>
+    </div>
+
+    <div class="detail-box">
+      <h3>Tu historial en este título</h3>
+      <div id="det-history"></div>
+    </div>
+  </div>
+
+  <div id="det-series-box" class="detail-box mt-16 hidden">
+    <div class="row-between">
+      <h3>Progreso de la serie</h3>
+      <select id="det-season-select" class="compact-select"></select>
+    </div>
+    <p id="det-series-summary" class="muted small"></p>
+    <div id="det-episodes" class="episodes-list"></div>
+  </div>
+</dialog>
+
+<!-- DIALOGO: CREAR CONTENIDO PROPIO -->
+<dialog id="content-dialog">
+  <form id="content-form" method="dialog">
+    <h3>Agregar título a mi cuenta</h3>
+    <p class="muted small">Este título quedará guardado únicamente en tu cuenta (no en el catálogo general).</p>
+
+    <label for="cf-title">Título</label>
+    <input id="cf-title" required maxlength="255">
+
+    <label for="cf-type">Tipo</label>
+    <select id="cf-type">
+      <option value="Película">Película</option>
+      <option value="Serie">Serie</option>
+    </select>
+
+    <label for="cf-year">Año de lanzamiento</label>
+    <input id="cf-year" type="number" min="1900" max="2100" value="2026" required>
+
+    <div id="cf-movie-fields">
+      <label for="cf-duration">Duración (minutos)</label>
+      <input id="cf-duration" type="number" min="1" value="120">
+    </div>
+
+    <div id="cf-series-fields" class="hidden">
+      <label for="cf-seasons">Cantidad de temporadas</label>
+      <input id="cf-seasons" type="number" min="1" value="1">
+      <label for="cf-episodes">Capítulos iniciales (Temporada 1)</label>
+      <input id="cf-episodes" type="number" min="1" value="8">
+    </div>
+
+    <label>Géneros</label>
+    <div id="cf-genres" class="genres-checks"></div>
+
+    <label for="cf-synopsis">Sinopsis</label>
+    <textarea id="cf-synopsis" rows="3" placeholder="Descripción breve..."></textarea>
+
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancelar</button>
+      <button type="submit" class="btn primary">Guardar en mi cuenta</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- DIALOGO: REGISTRAR SESIÓN DE VISUALIZACIÓN -->
+<dialog id="watch-dialog">
+  <form id="watch-form" method="dialog">
+    <h3>Registrar sesión de visualización</h3>
+
+    <label for="wf-content">Película o Serie</label>
+    <select id="wf-content" required></select>
+
+    <div id="wf-episode-wrap" class="hidden">
+      <label for="wf-season">Temporada</label>
+      <select id="wf-season"></select>
+      <label for="wf-episode">Capítulo</label>
+      <select id="wf-episode"></select>
+    </div>
+
+    <label for="wf-place">Lugar o Plataforma</label>
+    <select id="wf-place" required></select>
+
+    <label for="wf-date">Fecha y hora</label>
+    <input id="wf-date" type="datetime-local" required>
+
+    <label class="inline mt-16">
+      <input id="wf-complete" type="checkbox" checked>
+      <span>Sesión completada (cuenta para progreso y estadísticas)</span>
+    </label>
+
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancelar</button>
+      <button type="submit" class="btn primary">Guardar sesión</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- DIALOGO: CALIFICACIÓN -->
+<dialog id="rating-dialog">
+  <form id="rating-form" method="dialog">
+    <h3 id="rating-dialog-title">Calificar título</h3>
+
+    <label for="rf-content">Película o Serie</label>
+    <select id="rf-content" required></select>
+
+    <label for="rf-score">Puntuación (1 a 10)</label>
+    <input id="rf-score" type="number" min="1" max="10" required>
+
+    <label for="rf-comment">Comentario</label>
+    <textarea id="rf-comment" rows="3" maxlength="500" placeholder="¿Qué te pareció?"></textarea>
+
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancelar</button>
+      <button type="submit" class="btn primary">Guardar calificación</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/mockData.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
