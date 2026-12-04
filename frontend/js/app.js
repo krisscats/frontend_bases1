@@ -3,7 +3,6 @@
   const SESSION_KEY = 'mibdp.user';
 
   let currentUser = null;
-  let users = [];
   let genres = [];
   let contents = [];
   let places = [];
@@ -55,63 +54,13 @@
   };
   const fmtGenres = (c) => (c.generos && c.generos.length ? c.generos.join(', ') : 'Sin género');
 
-  // ---------- Consola API ----------
-  $('api-base-label').textContent = Api.getBaseUrl();
-  Api.onLog((e) => {
-    const status = e.error
-      ? el('span', { class: 'err' }, 'ERROR ' + e.error)
-      : el('span', { class: e.status < 400 ? 'ok' : 'err' }, String(e.status));
-    const lines = [`${e.method} ${e.url}`];
-    if (e.body !== undefined) lines.push('→ ' + JSON.stringify(e.body));
-    if (e.response !== undefined && e.response !== null) lines.push('← ' + JSON.stringify(e.response));
-    $('log').prepend(el('div', { class: 'log-entry' }, new Date().toLocaleTimeString() + ' ', status, '\n' + lines.join('\n')));
-  });
-  $('log-clear').onclick = () => { $('log').textContent = ''; };
-
-  // ---------- Modo Demo vs Backend ----------
-  function syncModeUI() {
-    const mock = Api.isMockMode();
-    $('login-mock-toggle').checked = mock;
-    $('login-api-hint').textContent = mock
-      ? 'Conectando a datos locales (Modo Demo). Desmarca para usar Spring Boot en http://localhost:8080/api/v1.'
-      : 'Conectando al BackEnd REST en http://localhost:8080/api/v1.';
-    const pill = $('mode-pill');
-    pill.textContent = mock ? 'Modo Demo' : 'Backend REST';
-    pill.className = 'pill ' + (mock ? 'mock' : 'live');
-  }
-
-  $('login-mock-toggle').onchange = (e) => {
-    Api.setMockMode(e.target.checked);
-    syncModeUI();
-    guard(loadUsersForLogin);
-  };
-
-  $('mode-pill').onclick = () => {
-    Api.setMockMode(!Api.isMockMode());
-    syncModeUI();
-    toast(Api.isMockMode() ? 'Cambiado a Modo Demo (local)' : 'Cambiado a Backend REST (:8080)');
-    if (currentUser) guard(loadAllUserData);
-  };
-
-  // ---------- Login / Selector de Usuario ----------
-  async function loadUsersForLogin() {
-    users = await Api.users.list();
-    const sel = $('login-user-select');
-    sel.textContent = '';
-    sel.append(el('option', { value: '' }, '-- Seleccionar usuario --'));
-    users.forEach((u) => sel.append(el('option', { value: u.nombre }, `${u.nombre} (${u.correo})`)));
-  }
-
-  $('login-user-select').onchange = (e) => {
-    if (e.target.value) $('login-username').value = e.target.value;
-  };
-
+  // ---------- Login ----------
   $('login-form').onsubmit = (e) => {
     e.preventDefault();
     guard(async () => {
-      if (!users.length) await loadUsersForLogin();
       const typed = $('login-username').value.trim().toLowerCase();
-      const found = users.find((u) => u.nombre.toLowerCase() === typed);
+      const users = await Api.users.list();
+      const found = users.find((u) => (u.nombre || '').toLowerCase() === typed);
       if (!found) throw new Error('Usuario no encontrado');
       await startSession(found);
     });
@@ -132,7 +81,7 @@
     currentUser = null;
     $('app-view').classList.add('hidden');
     $('login-view').classList.remove('hidden');
-    guard(loadUsersForLogin);
+    $('login-username').value = '';
   };
 
   // ---------- Carga global de datos ----------
@@ -746,8 +695,6 @@
   });
 
   // ---------- Inicialización ----------
-  syncModeUI();
-  guard(loadUsersForLogin);
   const saved = sessionStorage.getItem(SESSION_KEY);
   if (saved) {
     try { startSession(JSON.parse(saved)); } catch { /* sesión inválida */ }
